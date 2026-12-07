@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IE 272 Data Engineering</title>
+<meta property="og:title" content="IE 272 Data Engineering">
+<meta property="og:description" content="From Farm Gate to Market Margin: Benchmarking Cooperative Trade Margins Against Farmgate Prices &amp; Climate">
+<meta name="description" content="What 16 years of public data show about when and where farm prices run high or low.">
+<meta name="theme-color" content="#090D0A">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&display=swap">
+<style>
+:root{
+  --m0:#DFE3D3; --m25:#A6B79C; --m50:#5D765D; --m75:#223225; --m100:#090D0A;
+  --s1:.5rem; --s2:.8125rem; --s3:1.3125rem; --s4:2.125rem; --s5:3.4375rem; --s6:5.5625rem; --s7:9rem;
+  --nav:3.25rem;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:var(--nav);color-scheme:dark;scrollbar-color:var(--m50) var(--m100)}
+body{margin:0;font:400 1.0625rem/1.55 "Google Sans",system-ui,sans-serif;background:var(--m100);color:var(--m0);-webkit-font-smoothing:antialiased;overflow-x:clip}
+::selection{background:var(--m25);color:var(--m100)}
+a{color:inherit;text-underline-offset:.18em;text-decoration-thickness:1px}
+:focus-visible{outline:3px solid var(--m25);outline-offset:3px}
+h1,h2,h3{margin:0;font-weight:700;text-wrap:balance}
+h1{font-size:clamp(2.35rem,5.6vw,5rem);line-height:1.04;letter-spacing:-.035em}
+h2{font-size:clamp(2.25rem,5.6vw,4.75rem);line-height:1.03;letter-spacing:-.035em}
+h3{font-size:clamp(1.35rem,2.4vw,2rem);line-height:1.15;letter-spacing:-.015em}
+p{margin:var(--s3) 0 0;text-wrap:pretty}
+.lede{font-size:clamp(1.15rem,1.9vw,1.5rem);line-height:1.45;max-width:36ch;margin-inline:auto}
+.wrap{width:min(70rem,100% - 2.5rem);margin-inline:auto}
+.center{text-align:center}
+.center p{margin-inline:auto;max-width:56ch}
+.center .lede{max-width:36ch}
+.center h2{max-width:18ch;margin-inline:auto}
+section{padding:var(--s7) 0}
+.light{background:var(--m0);color:var(--m75);color-scheme:light}
+.moss{background:var(--m75)}
+.sage{background:var(--m25);color:var(--m100);color-scheme:light}
+.light :focus-visible,.sage :focus-visible{outline-color:var(--m75)}
+
+nav{position:sticky;top:0;z-index:20;height:var(--nav);background:var(--m100);border-bottom:1px solid var(--m75)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:100%;gap:var(--s3)}
+nav b{font-weight:500;white-space:nowrap}
+nav ul{display:flex;gap:var(--s3);list-style:none;margin:0;padding:0;overflow-x:auto;scrollbar-width:none}
+nav a{display:block;line-height:var(--nav);text-decoration:none;color:var(--m25);font-size:.9rem;white-space:nowrap}
+nav a:hover,nav a[aria-current="true"]{color:var(--m0)}
+@media (max-width:620px){nav b{display:none} nav ul{width:100%;justify-content:space-between;gap:var(--s2)}}
+
+.hero{min-height:min(calc(100svh - var(--nav)),56rem);display:flex;flex-direction:column;justify-content:space-between;padding:var(--s5) 0 var(--s4);gap:var(--s4);text-align:center}
+.hero h1{max-width:20ch;margin-inline:auto}
+.hero h1 em{display:block;font-style:normal;font-size:1.618em;line-height:1;letter-spacing:-.04em;margin:.04em 0}
+.hero .lede{color:var(--m25);max-width:44ch}
+.pill{display:inline-flex;align-items:center;min-height:48px;padding:0 var(--s4);border-radius:999px;background:var(--m0);color:var(--m100);text-decoration:none;font-weight:500;margin-top:var(--s3)}
+.pill:hover{background:var(--m25)}
+.study{font-size:.9rem;line-height:1.5;color:var(--m25);max-width:62ch;margin:var(--s3) auto 0}
+.study strong{color:var(--m0);font-weight:500}
+
+figure{margin:0}
+figcaption{font-size:.875rem;line-height:1.5;margin:var(--s3) auto 0;max-width:68ch;text-align:center;color:var(--m25)}
+.light figcaption{color:var(--m75)} .sage figcaption{color:var(--m100)}
+svg{display:block;width:100%;height:auto;overflow:visible;font-family:inherit}
+svg text{fill:currentColor;font-size:13px;font-variant-numeric:tabular-nums}
+.grid{stroke:currentColor;stroke-opacity:.14}
+.zero{stroke:currentColor;stroke-opacity:.5}
+.line{fill:none;stroke:var(--m0);stroke-width:4;stroke-linejoin:round;stroke-linecap:round}
+.dot{fill:var(--m0)}
+.hit{fill:transparent;cursor:pointer}
+
+/* season: the chart stays, the story scrolls past it */
+.stage{display:grid;grid-template-columns:minmax(0,1.618fr) minmax(0,1fr);gap:var(--s6);align-items:start}
+.pin{position:sticky;top:var(--nav);height:calc(100svh - var(--nav));max-height:48rem;display:flex;flex-direction:column;justify-content:center}
+.step{min-height:min(72svh,34rem);display:flex;flex-direction:column;justify-content:center;transition:opacity .4s var(--ease)}
+.step p{font-size:1.2rem;color:var(--m25)}
+.up{fill:var(--m0)} .down{fill:var(--m50)}
+.light .up{fill:var(--m75)} .light .down{fill:var(--m50)}
+.sbar{transition:y .7s var(--ease),height .7s var(--ease),fill .3s}
+.controls{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:var(--s1);margin-bottom:var(--s3)}
+button,select{font:inherit;font-size:.95rem;color:inherit;background:transparent;border:1px solid var(--m50);border-radius:999px;padding:0 var(--s3);cursor:pointer;min-height:44px;max-width:100%}
+button:hover,select:hover{border-color:currentColor}
+button[aria-pressed="true"]{background:var(--m0);color:var(--m100);border-color:var(--m0)}
+option{color:var(--m100);background:var(--m0)}
+.readout{text-align:center;font-weight:500;font-size:1.15rem;min-height:3.1em;margin:0 0 var(--s2);font-variant-numeric:tabular-nums}
+
+/* province skyline */
+.big{font-size:clamp(3.5rem,8vw,6.5rem);font-weight:700;letter-spacing:-.04em;line-height:1;margin:var(--s4) 0 0;font-variant-numeric:tabular-nums}
+.center p.who{font-size:clamp(1.2rem,2.2vw,1.7rem);font-weight:500;margin-top:var(--s2);max-width:34ch}
+.pbar{transition:opacity .25s} .pbar.dim{opacity:.55}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.618fr);gap:var(--s5);margin-top:var(--s7);text-align:left;align-items:start}
+.center .two p{margin-inline:0;max-width:60ch}
+.center .two p:first-child{margin-top:0}
+
+details{margin-top:var(--s3);font-size:.9rem;text-align:center}
+summary{cursor:pointer;min-height:32px}
+.scroll{max-height:18rem;overflow:auto;margin:var(--s2) auto 0;max-width:32rem;text-align:left}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:.35rem .6rem;border-bottom:1px solid color-mix(in srgb,currentColor 22%,transparent)}
+.num{text-align:right}
+
+.chart{margin-top:var(--s6)}
+.steps{list-style:none;padding:0;margin:var(--s5) 0 0;display:grid;gap:var(--s4) var(--s3);grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));counter-reset:s;text-align:left}
+.steps li{counter-increment:s;line-height:1.5}
+.steps b{display:block;font-size:1.35rem;margin-bottom:var(--s1)}
+.steps b::before{content:counter(s);display:block;font-size:3.4375rem;line-height:1.1;color:var(--m50)}
+.refs{padding-left:1.4rem;font-size:.9rem;overflow-wrap:anywhere;color:var(--m25);max-width:52rem}
+.refs li{margin-top:var(--s2)}
+sup a{text-decoration:none;font-weight:700;padding:0 .1em}
+
+@media (max-width:860px){
+  section{padding:var(--s6) 0}
+  .stage{display:block}
+  .pin{height:auto;max-height:none;z-index:5;background:var(--m75);padding:var(--s2) 0 var(--s3);justify-content:flex-start}
+  .pin .controls{margin-bottom:var(--s1)} .pin button,.pin select{min-height:44px;padding:0 var(--s2);font-size:.875rem}
+  .pin .readout{font-size:.95rem;margin-bottom:0}
+  .pin details{display:none}
+  .step{min-height:52svh;justify-content:flex-end;padding-bottom:var(--s6)}
+  .two{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:no-preference){
+  .anim .grow{transform:scaleX(0)} .anim.seen .grow{transform:scaleX(1);transition:transform 1.1s var(--ease) var(--d,0s),opacity .25s}
+  .anim .rise{transform:scaleY(0)} .anim.seen .rise{transform:scaleY(1);transition:transform 1.1s var(--ease) var(--d,0s),opacity .25s}
+  .anim .draw{stroke-dasharray:1;stroke-dashoffset:1} .anim.seen .draw{stroke-dashoffset:0;transition:stroke-dashoffset 2.2s var(--ease)}
+  .js .step:not(.on){opacity:.62}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto} .sbar,.step,.pbar{transition:none}}
+</style>
+</head>
+<body>
+<nav aria-label="Sections"><div class="wrap"><b>IE 272 Data Engineering</b>
+<ul><li><a href="#season">Season</a></li><li><a href="#place">Place</a></li><li><a href="#surprise">Surprise</a></li><li><a href="#rain-s">Rain</a></li><li><a href="#how">How</a></li><li><a href="#sources">Sources</a></li></ul></div></nav>
+<main>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>The same pepper costs <em>81% more</em> in November than in May</h1>
+    <p class="lede">That is the farm price, in a typical year. Line up 16 years of public data by month and place, and patterns like this show up.<sup><a href="#r1">1</a></sup></p>
+    <a class="pill" href="#place">Find your province</a>
+    <p class="study"><strong>IE 272 Data Engineering.</strong> From Farm Gate to Market Margin: Benchmarking Cooperative Trade Margins Against Farmgate Prices &amp; Climate</p>
+  </div>
+  <figure class="wrap anim"><div id="hero"></div>
+    <figcaption>Finger pepper (the long green chili), farm price by month compared with its own usual level. Philippines, 2010 to 2026. November sits 26% above usual and May 30% below, which puts November 81% above May.<sup><a href="#r1">1</a></sup></figcaption></figure>
+</header>
+
+<section class="light center">
+  <div class="wrap">
+    <h2>First, whose price is this?</h2>
+    <p class="lede">Everything here is the <strong>farm gate price</strong>: what a farmer receives at the farm, before transport and other selling costs.<sup><a href="#r2">2</a></sup> It is not what you pay at the market.</p>
+    <figure class="chart" style="max-width:52rem;margin-inline:auto"><svg viewBox="0 0 620 190" role="img" aria-label="Farm, then trader and transport, then market. The data is the price at the farm.">
+        <g fill="none" stroke="currentColor" stroke-width="1.5">
+          <rect x="4" y="46" width="168" height="92" rx="18" fill="#223225" stroke="none"/>
+          <rect x="226" y="46" width="168" height="92" rx="18"/>
+          <rect x="448" y="46" width="168" height="92" rx="18"/>
+          <path d="M180 92h36m-9-8 10 8-10 8M402 92h36m-9-8 10 8-10 8"/>
+        </g>
+        <text x="88" y="86" text-anchor="middle" style="fill:#DFE3D3;font-size:28px;font-weight:700">Farm</text>
+        <text x="88" y="114" text-anchor="middle" style="fill:#DFE3D3;font-size:21px">this data</text>
+        <text x="310" y="86" text-anchor="middle" style="font-size:28px;font-weight:700">Trader</text>
+        <text x="310" y="114" text-anchor="middle" style="font-size:21px">transport</text>
+        <text x="532" y="86" text-anchor="middle" style="font-size:28px;font-weight:700">Market</text>
+        <text x="532" y="114" text-anchor="middle" style="font-size:21px">what you pay</text>
+      </svg></figure>
+    <p>Why care? It is the farmer's income, and it is where the journey of your food's price begins.</p>
+  </div>
+</section>
+
+<section class="moss" id="season">
+  <div class="wrap center">
+    <h2>The calendar moves prices</h2>
+    <p>Pick a crop. Each bar shows how far that month usually sits above or below the crop's own long-run trend.<sup><a href="#r1">1</a></sup></p>
+  </div>
+  <div class="wrap stage">
+    <div class="pin">
+      <div class="controls" id="cropButtons"></div>
+      <p class="readout" id="seasonRead" aria-live="polite"></p>
+      <div id="season-chart"></div>
+      <div id="seasonTable"></div>
+    </div>
+    <div id="story"></div>
+  </div>
+  <div class="wrap center chart">
+    <h3>Which crops swing the most?</h3>
+    <p>The gap between each crop's dearest and cheapest month.</p>
+    <figure class="anim chart"><div id="swings"></div></figure>
+  </div>
+</section>
+
+<section class="light center" id="place" style="padding-top:var(--s5)">
+  <div class="wrap">
+    <h2>Where you farm matters too</h2>
+    <p>Each province is compared with the national price of the same crop in the same month. 32 provinces were below it in at least 3 of every 4 months, and 19 were above.<sup><a href="#r1">1</a></sup></p>
+    <p class="big" id="provBig"></p>
+    <p class="who" id="provRead" aria-live="polite"></p>
+    <div class="controls" style="margin-top:var(--s3)"><label for="prov">Find a province</label><select id="prov"></select></div>
+    <figure class="anim"><div id="provChart"></div>
+      <figcaption>All 81 provinces compared, one bar each. Above the line: above the national price. Below the line: below it. Tap or hover a bar.</figcaption>
+      <div id="provTable"></div></figure>
+    <div class="two">
+      <h3>Why might this be?</h3>
+      <div>
+        <p>An older World Bank study of Philippine logistics (price data to 2001) found that surplus regions far from major markets generally receive lower farm prices, because of transport costs, losses on the way and few buyers.<sup><a href="#r9">9</a></sup></p>
+        <p>That fits the four lowest provinces here, all in Mindanao. I did not test it myself.</p>
+        <p>Batanes sits far above everyone else. I found no study of its farm prices. My guess is that being a small, remote island group plays a part, but it is only a guess.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="center" id="surprise">
+  <div class="wrap">
+    <h2>Some prices keep surprising people</h2>
+    <p>After removing the usual seasonal ups and downs, these crops still jump around the most from one month to the next.<sup><a href="#r1">1</a></sup></p>
+    <figure class="anim chart"><div id="jumpy"></div>
+      <figcaption>Higher score means bigger surprise moves. Only crop and region pairs with data from two or more provinces.</figcaption></figure>
+    <p class="lede chart">For finger pepper in Central Luzon, an ordinary-sized surprise is roughly 75% up or 43% down in a single month. For a farmer planning income, or a buyer planning a budget, that is hard to live with.</p>
+  </div>
+</section>
+
+<section class="moss center" id="rain-s">
+  <div class="wrap">
+    <h2>After wet months, prices slip a little</h2>
+    <p>One and two months after unusually wet weather, falls show up far more often than chance would give. I reshuffled the years of rain 999 times and never got a result this strong.</p>
+    <figure class="anim chart"><div id="rain"></div>
+      <figcaption>How many of 136 crop and region groups showed a clear price fall linked to rain, at each time gap. "Rain came later" is the control: rain cannot change a price that already happened.<sup><a href="#r1">1</a><a href="#r3">3</a><a href="#r4">4</a></sup></figcaption></figure>
+    <p class="lede chart">The effect is real but small. It should not be used to predict any single price, and this data cannot say why it happens.</p>
+  </div>
+</section>
+
+<section class="sage center">
+  <div class="wrap">
+    <h2>What I could not show</h2>
+    <p class="lede">Does El Niño or La Niña push prices beyond the normal season? I cannot tell.<sup><a href="#r5">5</a></sup></p>
+    <p>The answer changes with how the long-term price trend is removed. Here is one example: condiments during El Niño months. Two methods say prices were lower, two say higher.</p>
+    <figure class="anim chart"><div id="enso"></div>
+      <figcaption>Condiment prices in El Niño months against the normal season, under four ways of removing the trend.<sup><a href="#r1">1</a><a href="#r5">5</a></sup></figcaption></figure>
+  </div>
+</section>
+
+<section class="light center" id="how">
+  <div class="wrap">
+    <h2>Why this took data engineering, not just searching</h2>
+    <p>A search gives you today's price or one news story. To say "November against May" you need millions of figures, collected the same way, cleaned the same way and lined up by month and place. Data engineering is the work of building that line-up so anyone can ask it questions again.</p>
+    <figure class="anim chart"><div id="funnel"></div>
+      <figcaption>From every cell in the nine price tables to the prices that could be used.<sup><a href="#r1">1</a></sup></figcaption></figure>
+    <h3 style="margin-top:var(--s7)">How you do it</h3>
+    <ol class="steps">
+      <li><b>Collect</b>Download the sources and keep the original files untouched.</li>
+      <li><b>Reshape</b>Turn wide spreadsheets into one long list, losing nothing.</li>
+      <li><b>Clean</b>Write each rule down. Here a zero often meant "no price", not free.</li>
+      <li><b>Model</b>Arrange the data as a star: facts in the middle, descriptions around.</li>
+      <li><b>Check and ask</b>Test that totals match, then run the questions.</li>
+    </ol>
+    <h3 style="margin-top:var(--s7)">What a star schema looks like</h3>
+    <p>A <strong>fact table</strong> holds measurements, such as a price. <strong>Dimension tables</strong> describe them: which crop, which place, which month. Questions then become simple: pick the descriptions, add up or compare the facts.<sup><a href="#r10">10</a></sup> This project used Python and PostgreSQL.</p>
+    <figure class="chart" style="max-width:40rem;margin-inline:auto"><svg viewBox="0 0 620 470" role="img" aria-label="Star schema: price facts link to crop, month and place. Weather facts link to month and place.">
+<path d="M310 82V112M200 160H100V222M420 160H520V222M200 420H100V302M420 420H520V302" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<rect x="215" y="2" width="190" height="80" rx="16" fill="none" stroke="currentColor" stroke-width="1.5"/><text x="310" y="36" text-anchor="middle" style="font-size:24px;font-weight:700">Crop</text><text x="310" y="64" text-anchor="middle" style="font-size:19px">what</text><rect x="200" y="112" width="220" height="96" rx="16" fill="#223225"/><text x="310" y="146" text-anchor="middle" style="fill:#DFE3D3;font-size:24px;font-weight:700">Price facts</text><text x="310" y="174" text-anchor="middle" style="fill:#DFE3D3;font-size:19px">645,708 rows</text><rect x="6" y="222" width="188" height="80" rx="16" fill="none" stroke="currentColor" stroke-width="1.5"/><text x="100" y="256" text-anchor="middle" style="font-size:24px;font-weight:700">Month</text><text x="100" y="284" text-anchor="middle" style="font-size:19px">when</text><rect x="426" y="222" width="188" height="80" rx="16" fill="none" stroke="currentColor" stroke-width="1.5"/><text x="520" y="256" text-anchor="middle" style="font-size:24px;font-weight:700">Place</text><text x="520" y="284" text-anchor="middle" style="font-size:19px">where</text><rect x="200" y="372" width="220" height="96" rx="16" fill="#223225"/><text x="310" y="406" text-anchor="middle" style="fill:#DFE3D3;font-size:24px;font-weight:700">Weather facts</text><text x="310" y="434" text-anchor="middle" style="fill:#DFE3D3;font-size:19px">16,766 rows</text>
+</svg>
+      <figcaption>Price and weather facts share the month and place tables. Only price uses the crop table.</figcaption></figure>
+  </div>
+</section>
+
+<section class="center">
+  <div class="wrap">
+    <h2>So what can you do with this?</h2>
+    <p class="lede">If you grow, buy or cook with these crops, compare a price with <em>that month</em> and <em>that place</em> before calling it high or low. Treat these patterns as a starting point and check them against what you see.</p>
+    <p style="color:var(--m25)"><strong>Limits.</strong> These are averages, not forecasts. Prices are taken to be per kilogram, which the source does not confirm for every crop. Weather is a computer-modelled value at one point per province, not a rain gauge. News reports and studies cited for the "why" are other people's observations, not results of this analysis. The study's trade margin part uses a simulated ledger, so it is left out of this page.</p>
+  </div>
+</section>
+
+<section class="moss" id="sources">
+  <div class="wrap">
+    <h3>Sources</h3>
+    <ol class="refs">
+      <li id="r1">Philippine Statistics Authority. (n.d.). <em>OpenSTAT: Farmgate prices</em> [Data set]. <a href="https://openstat.psa.gov.ph">openstat.psa.gov.ph</a>. Charts and percentages are my own calculations from this data.</li>
+      <li id="r2">Philippine Statistics Authority. (2023, November). <em>Technical notes on Palay and Corn Production Survey</em>. <a href="https://psa.gov.ph/statistics/technical-notes/1684062406">psa.gov.ph/statistics/technical-notes/1684062406</a></li>
+      <li id="r3">Zippenfenig, P. (2023). <em>Open-Meteo.com weather API</em>. Zenodo. <a href="https://doi.org/10.5281/zenodo.7970649">doi.org/10.5281/zenodo.7970649</a></li>
+      <li id="r4">Hersbach, H., et al. (2023). <em>ERA5 hourly data on single levels from 1940 to present</em> [Data set]. Copernicus Climate Change Service. <a href="https://doi.org/10.24381/cds.adbb2d47">doi.org/10.24381/cds.adbb2d47</a></li>
+      <li id="r5">NOAA Climate Prediction Center. (n.d.). <em>Cold and warm episodes by season</em> [Data set]. <a href="https://origin.cpc.ncep.noaa.gov/products/analysis_monitoring/ensostuff/ONI_v5.php">origin.cpc.ncep.noaa.gov</a></li>
+      <li id="r6">Department of Agriculture Press Office. (2026, January 4). <em>DA bets on more sili to cool price spikes</em>. <a href="https://www.da.gov.ph/da-bets-on-more-sili-to-cool-price-spikes/">da.gov.ph</a></li>
+      <li id="r7">Quitasol, K. (2026, June 2). Benguet veggie glut spurs rescue buy. <em>Philippine Daily Inquirer</em>. <a href="https://newsinfo.inquirer.net/2238251/benguet-veggie-glut-spurs-rescue-buy">newsinfo.inquirer.net/2238251</a></li>
+      <li id="r8">SEARCA. (2018, January 5). <em>Value adding revives town's wasting calamansi industry</em>. <a href="https://www.searca.org/news/value-adding-revives-town-s-wasting-calamansi-industry">searca.org</a></li>
+      <li id="r9">World Bank. (n.d.). <em>Philippines logistics study</em>. <a href="https://openknowledge.worldbank.org/bitstreams/d4cc7ad9-0975-58e2-ada9-301b739fc923/download">openknowledge.worldbank.org</a></li>
+      <li id="r10">Kimball, R., &amp; Ross, M. (2013). <em>The data warehouse toolkit</em> (3rd ed.). Wiley.</li>
+    </ol>
+  </div>
+</section>
+</main>
+
+<script>
+const D = {"season":{"Habitchuelas":[1.033,0.97,0.867,0.906,0.98,0.904,0.781,0.921,0.973,1.047,1.038,1.023],"Mongo, green, labo":[1.031,1.013,0.994,0.965,0.959,0.947,0.976,0.991,0.998,1.0,1.014,1.027],"Peanut, with shell, dry":[0.995,0.983,0.981,0.974,0.992,0.983,0.988,0.978,0.973,0.994,0.991,1.024],"Peanut, with shell, fresh":[0.967,0.999,0.971,0.986,0.994,1.017,1.012,0.965,0.944,0.993,0.992,1.009],"Sitao":[1.114,1.059,1.008,0.946,0.946,0.937,0.88,0.875,0.917,0.944,0.995,1.047],"Corngrain White, matured":[0.939,0.967,1.005,1.03,1.043,1.046,1.031,0.982,0.96,0.968,0.974,0.959],"Corngrain Yellow, matured":[0.977,0.987,0.997,1.009,1.021,1.014,1.01,0.987,0.967,0.963,0.978,0.986],"Green Corn (Maize, green), White":[0.988,0.965,1.009,0.978,0.976,0.971,0.952,0.953,0.98,1.003,1.032,1.015],"Palay Other Variety, dry (conv. to 14% mc)":[0.982,0.998,1.008,1.013,1.015,1.013,1.012,1.017,0.987,0.947,0.955,0.974],"Abaca":[0.997,0.993,0.99,0.988,0.993,0.993,0.995,1.001,1.0,0.993,1.002,0.997],"Coconut green, young 'buko'":[0.995,0.989,1.0,1.007,0.991,0.992,0.974,0.967,0.962,0.973,0.978,1.025],"Coconut matured":[1.002,1.007,1.012,1.026,1.008,0.993,0.962,0.938,0.934,0.941,0.952,0.986],"Coffee Robusta, green coffee beans":[0.968,0.971,0.973,1.007,0.995,1.022,0.998,0.98,0.992,0.991,0.967,0.986],"Copra Corriente":[1.038,1.033,1.011,1.021,1.005,0.995,0.952,0.918,0.917,0.905,0.93,0.967],"Rubber Cuplump":[1.021,1.025,1.016,0.994,0.988,0.979,0.971,0.957,0.962,0.979,0.973,0.989],"Ginger, Hawaiian":[0.857,0.809,0.845,0.932,0.991,1.033,1.031,1.013,0.99,0.949,0.899,0.894],"Pepper, bell":[0.968,0.997,0.942,0.871,0.882,0.933,0.895,0.914,0.983,1.017,0.946,1.065],"Pepper, finger":[0.98,0.823,0.721,0.703,0.696,0.711,0.837,0.969,0.999,1.18,1.261,1.187],"Ampalaya fruit":[1.115,1.035,0.984,0.925,0.898,0.937,0.936,0.924,0.949,0.996,1.039,1.047],"Chayote fruit":[1.048,0.869,0.823,0.927,0.936,0.934,0.866,0.963,0.987,0.93,0.958,1.013],"Cucumber":[1.066,1.09,0.984,0.956,0.963,0.929,0.828,0.896,0.904,0.909,0.96,0.995],"Eggplant, long, purple":[1.172,1.046,0.998,0.956,0.891,0.858,0.895,0.899,0.893,0.956,1.034,1.074],"Jackfruit, young":[0.991,0.963,0.969,0.928,0.896,0.879,0.918,0.985,1.049,1.029,1.013,1.021],"Okra":[1.116,1.084,1.046,0.998,0.946,0.904,0.856,0.826,0.856,0.937,0.988,1.032],"Papaya, green":[0.94,0.942,0.943,0.98,0.986,1.002,1.021,1.002,0.976,0.949,0.957,0.989],"Patola, Baguio":[1.098,1.063,1.023,1.01,0.974,0.956,0.944,0.924,0.912,0.919,0.972,0.95],"Squash fruit":[1.083,1.018,0.973,0.959,0.885,0.888,0.926,0.933,0.956,0.966,0.985,0.999],"Tomato":[1.0,0.859,0.751,0.785,0.793,0.916,1.01,1.005,1.03,1.078,1.044,1.042],"Upo":[1.055,1.008,0.976,0.938,0.904,0.931,0.955,0.955,0.988,0.971,1.004,1.007],"Banana Bungulan, green":[0.981,0.984,0.988,0.987,0.994,0.985,0.983,0.97,0.98,0.97,0.991,1.003],"Banana Lakatan, green":[0.983,0.993,1.007,1.009,0.996,0.981,0.983,0.976,0.982,0.984,0.979,0.99],"Banana Latundan, green":[0.99,0.993,1.004,1.008,0.999,0.985,0.981,0.986,0.979,0.973,0.971,0.988],"Banana Saba, green":[0.977,0.97,0.995,1.0,1.0,0.983,0.968,0.984,0.983,0.982,0.973,0.984],"Calamansi":[0.988,1.04,1.1,1.167,1.139,1.033,0.909,0.776,0.691,0.75,0.884,1.01],"Jackfruit, ripe":[0.991,0.979,0.976,0.954,0.952,0.953,0.947,0.948,0.982,1.008,1.007,1.036],"Mango Carabao, green":[1.049,1.045,1.038,0.948,0.778,0.786,0.868,0.95,1.072,1.056,1.034,1.083],"Papaya Hawaiian":[0.996,0.988,1.002,0.982,0.981,0.973,0.975,0.956,0.98,0.963,0.978,1.011],"Pineapple Hawaiian":[1.024,1.03,1.005,0.992,0.968,0.925,0.902,0.936,0.966,1.004,1.021,1.047],"Watermelon":[1.019,1.031,0.943,0.868,0.88,0.94,0.965,0.971,1.049,1.028,1.048,1.1],"Cabbage":[0.871,0.765,0.69,0.772,0.821,0.966,0.953,0.997,1.037,1.063,1.001,0.984],"Camote tops":[1.003,0.983,0.981,0.994,0.989,0.991,0.972,0.963,0.957,0.979,0.965,0.994],"Kangkong":[1.014,1.029,1.001,0.996,0.999,0.981,0.959,0.948,0.944,0.942,0.972,0.988],"Pechay, native":[0.993,0.919,0.87,0.919,0.947,0.994,1.005,0.993,1.008,1.033,1.008,1.016],"Camote":[0.977,0.953,0.957,0.958,0.974,0.984,1.01,1.03,1.017,0.99,0.986,0.998],"Carrot":[0.83,0.783,0.747,0.734,0.774,0.912,1.075,1.018,1.034,1.095,1.127,1.034],"Gabi for ginataan, Cebu":[1.012,0.988,0.982,0.967,0.968,0.958,0.957,0.966,0.979,0.981,0.988,1.016],"Gabi with stalk":[1.021,0.996,1.001,0.974,0.957,0.966,0.951,0.968,0.975,0.977,1.0,1.02],"Radish":[0.987,0.915,0.818,0.832,0.915,0.972,0.931,1.031,1.021,1.044,1.024,1.036]},"swings":[["Pepper, finger",81.0],["Calamansi",68.9],["Cabbage",54.1],["Carrot",53.6],["Tomato",43.7],["Mango Carabao, green",39.1],["Eggplant, long, purple",36.6],["Okra",35.1]],"prov":[["Batanes",114.6,96.7],["Siquijor",31.5,99.5],["Marinduque",25.2,98.5],["Romblon",25.2,98.5],["Catanduanes",24.8,95.5],["Zambales",21.8,77.4],["Northern Samar",21.3,94.9],["Bataan",16.1,81.8],["Biliran",14.6,92.4],["Antique",14.0,90.5],["La Union",13.6,80.0],["Southern Leyte",12.3,87.4],["Guimaras",12.2,94.5],["Surigao del Norte",11.8,87.4],["Sorsogon",11.6,87.9],["Bohol",10.1,91.0],["Bulacan",9.9,67.7],["Ilocos Sur",9.9,79.5],["Camiguin",9.7,87.9],["Dinagat Islands",8.7,65.8],["Aurora",7.6,77.5],["Occidental Mindoro",5.0,59.3],["Masbate",4.8,69.7],["Batangas",4.4,69.5],["Kalinga",4.3,64.8],["Eastern Samar",4.2,63.1],["Abra",3.7,64.0],["Ilocos Norte",2.8,56.5],["Rizal",2.0,57.5],["Pampanga",1.6,52.0],["Cebu",0.8,51.5],["Cavite",0.7,47.5],["Palawan",0.2,56.5],["Negros Oriental",0.2,62.0],["Samar",0.1,50.0],["Ifugao",0.0,54.8],["Tarlac",-0.1,44.0],["Iloilo",-0.8,48.0],["Camarines Sur",-2.2,44.5],["Benguet",-2.3,38.4],["Laguna",-2.5,41.0],["Capiz",-2.8,32.0],["Aklan",-2.9,38.0],["Pangasinan",-3.3,45.0],["Camarines Norte",-5.1,31.8],["Leyte",-6.6,34.0],["Basilan",-7.1,36.0],["Negros Occidental",-7.7,10.5],["Apayao",-8.2,17.3],["Surigao del Sur",-8.9,4.5],["Albay",-9.0,14.6],["Mountain Province",-10.3,28.3],["Quezon",-10.7,11.0],["Maguindanao",-12.5,11.1],["Tawi-tawi",-12.9,17.5],["Quirino",-13.3,14.1],["Agusan del Norte",-13.5,4.0],["Zamboanga Sibugay",-13.7,2.0],["Zamboanga del Norte",-13.7,2.5],["Cagayan",-13.8,9.1],["Oriental Mindoro",-14.4,6.0],["Sulu",-15.0,10.6],["Lanao del Sur",-15.2,35.1],["Zamboanga del Sur",-15.7,1.5],["Agusan del Sur",-15.7,5.1],["Isabela",-17.3,4.0],["Cotabato",-17.4,1.0],["Nueva Vizcaya",-17.5,6.5],["Davao Occidental",-18.0,3.9],["Misamis Occidental",-19.4,2.5],["Davao del Sur",-21.9,1.5],["Davao Oriental",-22.6,0.5],["Lanao del Norte",-22.8,1.0],["Davao de Oro",-23.6,0.0],["Sarangani",-24.5,0.0],["Nueva Ecija",-25.5,5.5],["Davao del Norte",-25.5,0.5],["Bukidnon",-26.3,1.0],["Misamis Oriental",-26.4,0.0],["Sultan Kudarat",-27.9,0.5],["South Cotabato",-30.5,0.0]],"jumpy":[["Pepper, finger","Central Luzon",0.5625],["Cabbage","Cordillera",0.5345],["Tomato","Cordillera",0.5064],["Tomato","Central Luzon",0.4909],["Chayote fruit","Calabarzon",0.4898],["Pepper, bell","Cordillera",0.4834],["Cucumber","Cordillera",0.4804],["Habitchuelas","Calabarzon",0.4693]],"rain":[[-3,5],[-2,1],[-1,3],[0,3],[1,21],[2,18],[3,7]]};
+const M = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const LONG = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const $ = id => document.getElementById(id);
+const sign = v => (v > 0 ? "+" : "") + Math.round(v) + "%";
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+const svg = (w,h,label,body) => `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)}">${body}</svg>`;
+const narrow = () => window.innerWidth < 600;
+
+function table(el, head, rows){
+  el.innerHTML = `<details><summary>Show the numbers</summary><div class="scroll"><table><thead><tr>${head.map((h,i)=>`<th${i?' class="num"':''}>${h}</th>`).join("")}</tr></thead><tbody>${
+    rows.map(r=>`<tr>${r.map((c,i)=>`<td${i?' class="num"':''}>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div></details>`;
+}
+
+function hero(){
+  const v = D.season["Pepper, finger"].map(x => (x-1)*100);
+  const W = narrow()?400:1100, H = narrow()?180:220, L = narrow()?14:30, T = 28, B = 28;
+  const x = i => L + i*(W-2*L)/11, y = p => T + (33-p)*(H-T-B)/66;
+  let g = `<line class="zero" x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke-dasharray="2 6"/>`;
+  g += `<path class="line draw" pathLength="1" d="${v.map((p,i)=>(i?"L":"M")+x(i)+" "+y(p)).join("")}"/>`;
+  v.forEach((p,i)=>{ g += `<circle class="dot" cx="${x(i)}" cy="${y(p)}" r="${i==4||i==10?8:3}"><title>${LONG[i]}: ${sign(p)}</title></circle><text x="${x(i)}" y="${H-4}" text-anchor="middle" style="fill:#A6B79C">${narrow()?M[i][0]:M[i]}</text>`; });
+  [4,10].forEach(i=>{ g += `<text x="${x(i)}" y="${y(v[i])-16}" text-anchor="middle" style="font-weight:700;font-size:17px">${M[i]} ${sign(v[i])}</text>`; });
+  $("hero").innerHTML = svg(W,H,"Finger pepper price by month: lowest in May, highest in November",g);
+}
+
+const WHY = {
+  "Pepper, finger":["Why pepper peaks late in the year",'The Department of Agriculture says chili prices jump when heavy rain and typhoons damage crops and cut supply.<sup><a href="#r6">6</a></sup> In this data finger pepper is dearest in November, after the rainy season, and cheap from March to June.'],
+  "Calamansi":["Why calamansi is cheap around September",'In Victoria, Oriental Mindoro, a major calamansi town, the peak harvest runs from July to November, and the glut pushes prices down.<sup><a href="#r8">8</a></sup> Across the country the data show the low point in September and the high point in April.'],
+  "Cabbage":["Why cabbage bottoms out around March",'A Benguet cooperative member told the Inquirer that prices usually crash from March to May, after the peak harvest of November to February.<sup><a href="#r7">7</a></sup> The data agree: cabbage is cheapest in March.']
+};
+const NAME = {"Pepper, finger":"Finger pepper","Pepper, bell":"Bell pepper","Chayote fruit":"Chayote (sayote)","Habitchuelas":"Baguio beans","Mango Carabao, green":"Green carabao mango","Eggplant, long, purple":"Long purple eggplant"};
+const nm = c => NAME[c] || c;
+
+function season(crop, label){
+  const v = D.season[crop].map(x => (x-1)*100);
+  const W = narrow()?400:700, H = narrow()?220:430, L = 46, T = 12, B = 26;
+  const max = Math.max(10, Math.ceil(Math.max(...v.map(Math.abs))/10)*10);
+  const y = p => T + (max-p)*(H-T-B)/(2*max), bw = (W-L)/12, host = $("season-chart");
+  if (host.dataset.w != W){                       // build once, then only move the bars
+    let g = '<g class="axis"></g>';
+    for (let i=0;i<12;i++) g += `<rect class="sbar" x="${L+i*bw+3}" width="${bw-6}" rx="6" y="${y(0)}" height="1"/>`+
+      `<text x="${L+i*bw+bw/2}" y="${H-4}" text-anchor="middle">${narrow()?M[i][0]:M[i]}</text>`+
+      `<rect class="hit" data-i="${i}" x="${L+i*bw}" y="${T}" width="${bw}" height="${H-T-B}"/>`;
+    host.innerHTML = svg(W,H,"Price by month against usual",g); host.dataset.w = W; host.getBoundingClientRect();
+  }
+  host.querySelector("svg").setAttribute("aria-label", `${label} price by month`);
+  host.querySelector(".axis").innerHTML = [-max,0,max].map(p=>`<line class="${p?'grid':'zero'}" x1="${L}" x2="${W}" y1="${y(p)}" y2="${y(p)}"/><text x="0" y="${y(p)+4}">${p?sign(p):"usual"}</text>`).join("");
+  host.querySelectorAll(".sbar").forEach((r,i)=>{
+    const p = v[i], top = p>0?y(p):y(0), h = Math.max(Math.abs(y(p)-y(0)),1);
+    r.setAttribute("class", "sbar " + (p>0?"up":"down"));
+    r.setAttribute("y", top); r.setAttribute("height", h); r.style.y = top+"px"; r.style.height = h+"px";
+  });
+  const hi = v.indexOf(Math.max(...v)), lo = v.indexOf(Math.min(...v));
+  const base = `${label}: dearest in ${LONG[hi]} (${sign(v[hi])}), cheapest in ${LONG[lo]} (${sign(v[lo])}).`;
+  $("seasonRead").textContent = base;
+  host.querySelectorAll(".hit").forEach(r=>{ r.onpointerenter = r.onclick = ()=>$("seasonRead").textContent = `${label}, ${LONG[r.dataset.i]}: ${sign(v[r.dataset.i])} against usual`; });
+  host.onpointerleave = ()=>$("seasonRead").textContent = base;
+  table($("seasonTable"), ["Month","Against usual"], v.map((p,i)=>[LONG[i],sign(p)]));
+}
+
+const FEATURED = ["Pepper, finger","Calamansi","Cabbage"];
+let current = FEATURED[0];
+function pick(c){
+  current = c;
+  document.querySelectorAll("#cropButtons button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.c===c));
+  season(c, nm(c));
+}
+
+function cropControls(){
+  const box = $("cropButtons"), sel = document.createElement("select");
+  sel.setAttribute("aria-label","Another crop");
+  sel.innerHTML = '<option value="">More crops…</option>' + Object.keys(D.season).filter(c=>!FEATURED.includes(c)).sort().map(c=>`<option value="${esc(c)}">${esc(nm(c))}</option>`).join("");
+  FEATURED.forEach(c=>{ const b=document.createElement("button"); b.type="button"; b.dataset.c=c; b.textContent=nm(c); b.onclick=()=>{sel.value="";pick(c)}; box.append(b); });
+  sel.onchange = ()=>{ if(sel.value) pick(sel.value); };
+  box.append(sel);
+  $("story").innerHTML = FEATURED.map(c=>`<div class="step" data-c="${esc(c)}"><h3>${WHY[c][0]}</h3><p>${WHY[c][1]}</p></div>`).join("") +
+    '<div class="step" data-c=""><h3>Now try your own</h3><p>Choose any other crop from the list by the chart. I only looked up reasons for the three crops here, so for the rest the chart shows what happens, not why.</p></div>';
+  pick(current);
+}
+
+function hbars(el, rows, fmt, label){
+  const n = narrow(), W = n?400:1000, rh = n?46:48, lab = n?0:300, max = Math.max(...rows.map(r=>r[1]));
+  let g = "";
+  rows.forEach((r,i)=>{
+    const w = r[1]/max*(W-lab-(n?90:130)), y = i*rh, by = n?y+21:y+10;
+    g += `<text x="${n?0:lab-16}" y="${n?y+14:y+29}" text-anchor="${n?'start':'end'}" style="font-size:${n?14:17}px">${esc(r[0])}</text>`+
+         `<rect class="grow" fill="currentColor" style="transform-origin:${lab}px 0;--d:${i*.06}s" x="${lab}" y="${by}" width="${w}" height="${n?16:28}" rx="${n?8:14}" ${i?'opacity=".6"':''}/>`+
+         `<text x="${lab+w+10}" y="${by+(n?13:20)}" style="font-weight:700;font-size:${n?14:18}px">${fmt(r[1])}</text>`;
+  });
+  el.innerHTML = svg(W, rows.length*rh, label, g);
+}
+
+function provinces(){
+  const P = D.prov, n = narrow(), W = n?400:1100, H = n?220:300, bw = W/P.length;
+  const lo = -35, hi = 118, y = v => 8 + (hi-v)/(hi-lo)*(H-16);
+  let g = `<line class="zero" x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}"/>`;
+  P.forEach((p,i)=>{
+    const top = Math.min(y(0),y(p[1])), h = Math.max(Math.abs(y(p[1])-y(0)),1.5);
+    g += `<rect class="pbar rise ${p[1]>0?'up':'down'}" data-i="${i}" style="transform-origin:0 ${y(0)}px;--d:${i*.006}s" x="${i*bw+bw*.12}" y="${top}" width="${bw*.76}" height="${h}" rx="${bw*.3}"/>`+
+         `<rect class="hit" data-i="${i}" x="${i*bw}" y="0" width="${bw}" height="${H}"/>`;
+  });
+  g += `<text x="${W}" y="${y(0)-8}" text-anchor="end">national price</text>`;
+  $("provChart").innerHTML = svg(W,H,"Gap to the national farm price for 81 provinces",g);
+  const sel = $("prov");
+  sel.innerHTML = P.map((p,i)=>[p[0],i]).sort((a,b)=>a[0].localeCompare(b[0])).map(([name,i])=>`<option value="${i}">${esc(name)}</option>`).join("");
+  const show = i => {
+    const p = P[i];
+    $("provBig").textContent = sign(p[1]);
+    $("provRead").textContent = `${p[0]}: ${sign(p[1])} against the national price, above it in ${Math.round(p[2])}% of months.`;
+    $("provChart").querySelectorAll(".pbar").forEach(b=>b.classList.toggle("dim", b.dataset.i!=i));
+    sel.value = i;
+  };
+  sel.onchange = ()=>show(+sel.value);
+  $("provChart").querySelectorAll(".hit").forEach(r=>{ r.onpointerenter = r.onclick = ()=>show(+r.dataset.i); });
+  show(0);
+  table($("provTable"), ["Province","Gap"], P.map(p=>[p[0],sign(p[1])]));
+}
+
+function rain(){
+  const R = D.rain, W = narrow()?400:1000, H = narrow()?300:420, B = 62, T = 36, bw = W/R.length;
+  const y = v => H-B - v/24*(H-B-T);
+  const names = {"-3":"3 later","-2":"2 later","-1":"1 later","0":"same","1":"1 after","2":"2 after","3":"3 after"};
+  let g = `<line class="zero" x1="0" x2="${W}" y1="${H-B}" y2="${H-B}"/>`;
+  R.forEach((r,i)=>{
+    const real = r[0]>0, cx = i*bw+bw/2;
+    g += `<rect class="rise" fill="${real?'#DFE3D3':'#5D765D'}" style="transform-origin:0 ${H-B}px;--d:${i*.07}s" x="${i*bw+bw*.12}" y="${y(r[1])}" width="${bw*.76}" height="${H-B-y(r[1])}" rx="8"><title>${r[1]} clear falls</title></rect>`+
+         `<text x="${cx}" y="${y(r[1])-8}" text-anchor="middle" style="font-weight:700;font-size:${narrow()?18:28}px">${r[1]}</text>`+
+         `<text x="${cx}" y="${H-B+18}" text-anchor="middle">${names[r[0]]}</text>`;
+  });
+  g += `<text x="${bw*1.5}" y="${H-14}" text-anchor="middle">${narrow()?"control":"rain came later (control)"}</text><text x="${bw*5.5}" y="${H-14}" text-anchor="middle">months after the rain</text>`;
+  $("rain").innerHTML = svg(W,H,"Clear price falls: 21 one month after rain and 18 two months after, at most 7 at other gaps",g);
+}
+
+function enso(){
+  const E = [["12-month trend",-0.64],["24-month trend",-0.85],["36-month trend",3.35],["Straight line",5.72]];
+  const W = narrow()?400:900, lab = narrow()?120:180, rh = 60, x = v => lab + (v+3)/10*(W-lab-60);
+  let g = `<line class="zero" x1="${x(0)}" x2="${x(0)}" y1="0" y2="${E.length*rh}"/><text x="${x(0)}" y="${E.length*rh+18}" text-anchor="middle">normal season</text>`;
+  E.forEach((e,i)=>{
+    const y = i*rh+rh/2, up = e[1]>0;
+    g += `<text x="0" y="${y+5}">${e[0]}</text><line class="grid" x1="${lab}" x2="${W-40}" y1="${y}" y2="${y}"/>`+
+         `<circle fill="${up?'#090D0A':'#DFE3D3'}" stroke="#090D0A" stroke-width="2" cx="${x(e[1])}" cy="${y}" r="12"/>`+
+         `<text x="${x(e[1])+(up?16:-16)}" y="${y+5}" text-anchor="${up?'start':'end'}" style="font-weight:700">${up?"+":""}${e[1].toFixed(1)}%</text>`;
+  });
+  $("enso").innerHTML = svg(W, E.length*rh+26, "Four methods disagree on direction", g);
+}
+
+function draw(){
+  hero();
+  if (!cropControls.done){ cropControls(); cropControls.done = true; } else pick(current);
+  hbars($("swings"), D.swings.map(s=>[nm(s[0]),s[1]]), v=>Math.round(v)+"%", "Largest yearly price swings by crop");
+  provinces();
+  hbars($("jumpy"), D.jumpy.map(j=>[`${nm(j[0])}, ${j[1]}`,j[2]]), v=>v.toFixed(2), "Most unpredictable crop and region pairs");
+  rain(); enso();
+  hbars($("funnel"), [["All table cells",4832607],["Monthly cells",4460868],["With a real price",646493],["Kept after duplicates",645708]], v=>v.toLocaleString("en-US"), "From 4,832,607 cells to 645,708 prices");
+}
+draw();
+let wasNarrow = narrow();
+addEventListener("resize", ()=>{ if(narrow()!==wasNarrow){ wasNarrow = narrow(); draw(); document.querySelectorAll(".anim").forEach(el=>el.classList.add("seen")); } });
+
+// the crop follows the story; on phones the chart is pinned on top, so the trigger line sits lower
+if ("IntersectionObserver" in window){
+  document.documentElement.classList.add("js");
+  const watch = (els, margin, fn) => { const io = new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting) fn(e.target); }), {rootMargin:margin}); els.forEach(el=>io.observe(el)); };
+  const steps = document.querySelectorAll(".step");
+  steps[0].classList.add("on");
+  watch(steps, window.innerWidth<=860 ? "-78% 0px -20% 0px" : "-50% 0px -49% 0px", el=>{
+    steps.forEach(s=>s.classList.toggle("on", s===el));
+    if (el.dataset.c){ document.querySelector("#cropButtons select").value=""; pick(el.dataset.c); }
+  });
+  watch(document.querySelectorAll("main section[id]"), "-45% 0px -54% 0px", el=>
+    document.querySelectorAll("nav a").forEach(a=>a.setAttribute("aria-current", a.hash==="#"+el.id)));
+}
+
+if ("IntersectionObserver" in window){
+  const io = new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add("seen"); io.unobserve(e.target); } }), {threshold:.15});
+  document.querySelectorAll(".anim").forEach(el=>io.observe(el));
+} else document.querySelectorAll(".anim").forEach(el=>el.classList.add("seen"));
+</script>
+</body>
+</html>
